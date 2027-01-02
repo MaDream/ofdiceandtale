@@ -1,13 +1,6 @@
-import MarkdownIt from 'markdown-it';
+import {markdown} from './markdown.mjs';
 
 export const updatesFolder='1GGMrKBs9yrrA02Oq3Z07Ly0SFZohV6Lg';
-const markdown=new MarkdownIt({html:false});
-const renderLink=markdown.renderer.rules.link_open;
-markdown.renderer.rules.link_open=(tokens,index,options,env,renderer)=>{
-  tokens[index].attrSet('target','_blank');
-  tokens[index].attrSet('rel','noopener noreferrer');
-  return renderLink?renderLink(tokens,index,options,env,renderer):renderer.renderToken(tokens,index,options);
-};
 
 function parseDate(value,file){
   const iso=value.match(/^(\d{4})-(\d{2})-(\d{2})$/),local=value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);

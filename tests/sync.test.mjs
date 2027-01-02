@@ -19,6 +19,25 @@ test('UTF-8 titles and text survive; HTML remains text for safe browser renderin
   assert.deepEqual(parseDescription(Buffer.from('\uFEFF# Мир\r\n\r\n<script>alert(1)</script>'),'Fallback'),{title:'Мир',description:'<script>alert(1)</script>'});
   assert.throws(()=>parseDescription(Buffer.from([0xff]),'Fallback'));
 });
+test('card descriptions render Markdown in both languages without activating raw HTML',async()=>{
+  const png=Buffer.alloc(24);
+  Buffer.from([137,80,78,71,13,10,26,10]).copy(png);
+  png.writeUInt32BE(320,16);png.writeUInt32BE(160,20);
+  const files=['_ru.md','_en.md','_banner.png'].map(suffix=>({name:'Story Portraits'+suffix}));
+  const drive={
+    list:async id=>id==='root'?[{id:'story',name:'Story Portraits',mimeType:folderType}]:files,
+    download:async file=>file===files[2]?png:Buffer.from(file===files[0]
+      ? '# Заголовок\n\n## Режимы\n\n- **Бой**\n- *Диалог*\n\n<script>alert(1)</script> [bad](javascript:alert(1))'
+      : "Inspired by [Ginzzzu's Portraits & NPC Dock](https://foundryvtt.com/packages/ginzzzu-portraits).")
+  };
+  const {catalog}=await collect(drive,[{id:'modules',folder:'root'}]);
+  const {title,descriptionHtml:{ru,en}}=catalog.categories[0].items[0];
+  assert.equal(title.ru,'Заголовок');
+  assert.match(ru,/<h2>Режимы<\/h2>/);
+  assert.match(ru,/<ul>[\s\S]*<strong>Бой<\/strong>[\s\S]*<em>Диалог<\/em>/);
+  assert.doesNotMatch(ru,/<h1>|<script|href="javascript:/);
+  assert.match(en,/<a href="https:\/\/foundryvtt\.com\/packages\/ginzzzu-portraits" target="_blank" rel="noopener noreferrer">Ginzzzu's Portraits &amp; NPC Dock<\/a>/);
+});
 test('real underscore convention matches localized descriptions and a banner independently of folder tags',()=>{
   const files=['Chicago By Night_banner.png','Chicago By Night_ru.md','Chicago By Night_en.md','DESCRIPTION.md','ОПИСАНИЕ.md'].map(name=>({name}));
   const pair=selectPair(files,'[VTM] Chicago By Night');

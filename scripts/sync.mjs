@@ -3,6 +3,7 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {collectUpdates} from './updates.mjs';
+import {markdown} from './markdown.mjs';
 
 export const categories = [
   {id:'assets',folder:'11k3GYzmwPI9u3A6AwcEzRibGExI86vaw'},
@@ -78,7 +79,10 @@ export async function collect(drive,groups=categories){
         if(png.length<24||!png.subarray(0,8).equals(pngSignature))throw Error('A banner with .png extension is not a valid PNG.');
         if(png.readUInt32BE(16)!==320||png.readUInt32BE(20)!==160)console.warn('A banner is not 320×160; it will be displayed with a 2:1 crop.');
         const image='assets/banners/'+project.id+'.png';banners.push({image,bytes:png});
-        items.push({id:project.id,name:project.name,title:{ru:ru.title,en:en.title},description:{ru:ru.description,en:en.description},image,url:safeDriveLink(project.webViewLink,project.id)});
+        items.push({id:project.id,name:project.name,title:{ru:ru.title,en:en.title},
+          description:{ru:ru.description,en:en.description},
+          descriptionHtml:{ru:markdown.render(ru.description),en:markdown.render(en.description)},
+          image,url:safeDriveLink(project.webViewLink,project.id)});
       }
       for(const child of files.filter(file=>file.mimeType===folderType))await visit(child);
     }
